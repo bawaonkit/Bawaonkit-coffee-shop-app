@@ -1,0 +1,61 @@
+import { MenuItem } from './models/MenuItem.js';
+import { Order } from './models/Order.js';
+
+export const toApiMenuItem = doc => ({
+  id: String(doc._id), name: doc.name, nameTh: doc.nameTh,
+  category: doc.category, price: doc.price, description: doc.description,
+});
+export const toApiOrder = doc => ({
+  id: String(doc._id), customerName: doc.customerName, menuId: String(doc.menuId),
+  unitPrice: doc.unitPrice, quantity: doc.quantity, temperature: doc.temperature,
+  comment: doc.comment, status: doc.status ?? 'pending', createdAt: doc.createdAt.toISOString(), updatedAt: doc.updatedAt.toISOString(),
+});
+
+export function createStore() {
+  return {
+    async listMenu({ limit, offset }) {
+      const [docs, total] = await Promise.all([
+        MenuItem.find().sort({ _id: 1 }).skip(offset).limit(limit),
+        MenuItem.countDocuments(),
+      ]);
+      return { items: docs.map(toApiMenuItem), total };
+    },
+    async findMenu(id) {
+      const doc = await MenuItem.findById(id);
+      return doc ? toApiMenuItem(doc) : null;
+    },
+    async insertMenu(input) {
+      const doc = await MenuItem.create({ ...input, nameKey: input.name.toLowerCase() });
+      return toApiMenuItem(doc);
+    },
+    async updateMenuPrice(id, price) {
+      const doc = await MenuItem.findByIdAndUpdate(id, { $set: { price } }, { new: true, runValidators: true });
+      return doc ? toApiMenuItem(doc) : null;
+    },
+    async listOrders({ limit, offset }) {
+      // ดึงรายการล่าสุด แล้วเรียงจากเก่าไปใหม่
+      const [docs, total] = await Promise.all([
+        Order.find().sort({ createdAt: -1, _id: -1 }).skip(offset).limit(limit),
+        Order.countDocuments(),
+      ]);
+      return { items: docs.reverse().map(toApiOrder), total };
+    },
+    async insertOrder(input) {
+      return toApiOrder(await Order.create(input));
+    },
+    async findOrder(id) {
+      const doc = await Order.findById(id);
+      return doc ? toApiOrder(doc) : null;
+    },
+    // ออร์เดอร์เก่าที่ไม่มี status ถือว่าเป็น pending
+    async updateOrder(id, changes, expectedStatus) {
+      const filter = { _id: id };
+      if (expectedStatus) filter.status = expectedStatus === 'pending' ? { $in: ['pending', null] } : expectedStatus;
+      const doc = await Order.findOneAndUpdate(filter, { $set: changes }, { new: true, runValidators: true });
+      return doc ? toApiOrder(doc) : null;
+    },
+    async removeOrder(id) {
+      return (await Order.findByIdAndDelete(id)) !== null;
+    },
+  };
+}
