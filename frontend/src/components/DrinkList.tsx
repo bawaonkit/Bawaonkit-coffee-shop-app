@@ -1,0 +1,22 @@
+import type { Drink } from '../types';
+import { DrinkCard } from './DrinkCard';
+
+type DrinkListProps = {
+  drinks: Drink[];
+  isStaff: boolean;
+  onUpdatePrice: (id: string, price: number) => Promise<string | null>;
+};
+
+export function DrinkList({ drinks, isStaff, onUpdatePrice }: DrinkListProps) {
+  if (drinks.length === 0) {
+    return <p role="status" className="empty">ไม่พบเมนูที่ค้นหา</p>;
+  }
+
+  return (
+    <div className="drink-grid">
+      {drinks.map(drink => (
+        <DrinkCard key={drink.id} drink={drink} isStaff={isStaff} onUpdatePrice={onUpdatePrice} />
+      ))}
+    </div>
+  );
+}
