@@ -1,0 +1,16 @@
+import mongoose from 'mongoose';
+import { MenuItem } from './models/MenuItem.js';
+import { connectDatabase, reportDatabaseError } from './db.js';
+import { createApp } from './app.js';
+
+try {
+  await connectDatabase();
+  await MenuItem.init();
+  const port = Number(process.env.PORT ?? 3001);
+  createApp().listen(port, process.env.HOST ?? '127.0.0.1', () => {
+    console.log(`Poom Café API (MongoDB) on http://localhost:${port}`);
+  });
+} catch (error) {
+  reportDatabaseError(error);
+  await mongoose.disconnect();
+}
